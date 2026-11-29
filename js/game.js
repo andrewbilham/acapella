@@ -3,7 +3,8 @@
 const world = () => WORLDS[cfg.world] || WORLDS.ocean;
 function sprite(item) {
   if (!item) return '';
-  if (item.ball) return `<span class="spr ball" role="img" aria-label="${item.n}" style="--c1:${item.ball[0]};--c2:${item.ball[1]}"></span>`;
+  if (item.ball) return `<span class="spr ball roller" role="img" aria-label="${item.n}" style="--c1:${item.ball[0]};--c2:${item.ball[1]}"></span>`;
+  if (item.car) return `<span class="spr car roller" role="img" aria-label="${item.n}">${vehicleSVG(item.car)}</span>`;
   return `<span class="spr" role="img" aria-label="${item.n}" style="--tf:${item.tf || world().tf}">${item.e}</span>`;
 }
 const goalHTML = (big, id) => `<div class="goal${big ? ' big' : ''}"${id ? ` id="${id}"` : ''} aria-hidden="true">${world().goal || ''}</div>`;
@@ -67,6 +68,22 @@ function blip(freqs, dur = .12, type = 'sine', vol = .18) {
     o.connect(g).connect(ac.destination); o.start(t0 + i * dur * .8); o.stop(t0 + i * dur * .8 + dur + .02);
   });
 }
+// a sliding tone from f1 to f2 Hz
+function tone(f1, f2, dur, type = 'sine', vol = .15, delay = 0) {
+  if (!cfg.sound || !ac) return;
+  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+}
+// Silly sounds for each world: step = a good breath, oops = a breath that was too short.
+const SILLY = {
+  ocean: { step: () => blip([520, 780], .1), oops: () => tone(700, 140, .7, 'sine', .16) },
+  race: { step: () => { tone(440, 440, .12, 'square', .07); tone(554, 554, .12, 'square', .07); tone(440, 440, .12, 'square', .07, .18); tone(554, 554, .12, 'square', .07, .18); },
+    oops: () => [0, .3, .6].forEach(d => tone(1000, 1000, .14, 'square', .06, d)) },
+  bowling: { step: () => tone(200, 110, .16, 'triangle', .22), oops: () => tone(240, 70, .9, 'sawtooth', .07) },
+  space: { step: () => tone(1400, 260, .18, 'square', .06), oops: () => { tone(320, 260, .32, 'sawtooth', .07); tone(280, 160, .55, 'sawtooth', .07, .34); } }
+};
 const sfx = {
   pop: () => blip([520, 780], .1),
   set: () => blip([523, 659, 784, 1046], .16, 'triangle', .15),
@@ -123,7 +140,7 @@ function onBreathEnd(b) {
   if (S.phase !== 'breathe') return;
   S.holding = false; S.held = 0;
   if (b.duration >= cfg.len) countBreath();
-  else { setSub(`Nearly! Blow a little longer (${b.duration.toFixed(1)}s of ${cfg.len.toFixed(1)}s)`); drawBreath(); }
+  else { oops(b.duration); drawBreath(); }
 }
 function onSound(ev) {
   if (S.phase === 'teach') { teachSound(ev); return; }
@@ -238,7 +255,7 @@ function show(phase) {
   if (phase === 'reward') {
     const c = cur(S.set - 1);
     st.innerHTML = `
-      <div class="creature">${sprite(c)}</div>
+      <div class="creature celebrate">${sprite(c)}</div>
       <p class="prompt">${world().reward(c.n)}</p>
       <p class="sub">${S.set} of ${cfg.sets} sets done. Have a little rest.</p>
       <div class="actions"><button class="btn" id="next">Start set ${S.set + 1}</button></div>`;
@@ -286,11 +303,13 @@ function huffDone() {
 function countBreath() {
   if (S.phase !== 'breathe') return;
   S.breath++; S.holding = false; S.held = 0;
-  sfx.pop();
+  (SILLY[cfg.world] || SILLY.ocean).step();
   const praise = ['Great rattle!', 'Lovely!', 'Brilliant!', 'Super breath!', 'Nice one!', 'Bubbly!'];
   if (S.breath >= cfg.breaths) { show('huff'); return; }
   const cnt = $('cnt'); if (cnt) cnt.textContent = S.breath;
   document.querySelectorAll('#lane .wp')[S.breath - 1]?.classList.add('gone');
+  const W = world(); say(W.cheers[Math.floor(Math.random() * W.cheers.length)]);
+  const sw = $('swimmer'); if (sw) { sw.classList.remove('hop'); void sw.offsetWidth; sw.classList.add('hop'); }
   renderSlots();
   $('undo').disabled = false;
   setSub(praise[Math.floor(Math.random() * praise.length)] + `  ${cfg.breaths - S.breath} to go`);
@@ -298,6 +317,27 @@ function countBreath() {
 }
 
 let lastTrail = 0, wasHolding = false;
+// A speech bubble over the character.
+function say(text) {
+  const sw = $('swimmer'), lane = $('lane'); if (!sw || !lane) return;
+  lane.querySelectorAll('.say').forEach(e => e.remove());
+  const b = document.createElement('div'); b.className = 'say'; b.textContent = text;
+  b.style.left = Math.min(sw.offsetLeft + 10, lane.clientWidth - 110) + 'px';
+  lane.appendChild(b); setTimeout(() => b.remove(), 1500);
+}
+function oops(d) {
+  const W = world();
+  (SILLY[cfg.world] || SILLY.ocean).oops();
+  say(W.oopsSay);
+  const sw = $('swimmer'); if (sw) { sw.classList.remove('oops'); void sw.offsetWidth; sw.classList.add('oops'); setTimeout(() => sw.classList.remove('oops'), 1300); }
+  setSub(`${W.oops(cur().n)} Blow a bit longer! (${(Math.floor(d * 10) / 10).toFixed(1)}s of ${cfg.len.toFixed(1)}s)`);
+}
+// Wheels and balls turn by how far they have actually moved, forwards or backwards.
+(function rollLoop() {
+  const sw = $('swimmer'), spr = sw?.querySelector('.roller');
+  if (spr && spr.offsetWidth) sw.style.setProperty('--roll', (sw.offsetLeft / spr.offsetWidth).toFixed(4));
+  requestAnimationFrame(rollLoop);
+})();
 function drawSwimmer(p) {
   const sw = $('swimmer'); if (!sw) return;
   const prog = Math.min(1, (S.breath + (S.holding ? p : 0)) / cfg.breaths);
@@ -306,6 +346,8 @@ function drawSwimmer(p) {
   sw.style.setProperty('--p', prog);
   const strength = lastFrame && det ? Math.min(2, lastFrame.score / det.scoreOn) : 0;
   sw.classList.toggle('go', S.holding);
+  sw.classList.toggle('boost', S.holding && strength > 1.5);
+  const tag = document.querySelector('#lane .lane-tag'); if (tag) tag.hidden = S.breath > 0 || S.holding;   // makes room for speech bubbles
   sw.style.setProperty('--sp', (0.42 - 0.18 * Math.min(1, Math.max(0, strength - 0.8))).toFixed(2) + 's');
   const now = performance.now();
   if (S.holding && now - lastTrail > 260 - 110 * Math.min(1, strength - 0.8)) {

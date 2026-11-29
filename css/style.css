@@ -65,7 +65,32 @@ body[data-world=space] .amb{border:0;background:#fff;width:2px!important;height:
   transition:left .3s linear;z-index:2}
 .swimmer .spr{animation:bob 2.4s ease-in-out infinite}
 .swimmer.go .spr{animation:swim var(--sp,.36s) ease-in-out infinite alternate}
-.swimmer.go .ball{animation:roll var(--sp,.36s) linear infinite}
+/* things that roll: turn by distance travelled (--roll, set by the game), never slide */
+.swimmer .ball{animation:none!important;transform:rotate(calc(var(--roll,0) * 114.6deg))}
+.wheel{transform-box:fill-box;transform-origin:center;transform:rotate(calc(var(--roll,0) * var(--k,0) * 1deg))}
+.spr.car svg{display:block;width:1.9em;height:auto;overflow:visible}
+.swimmer .car{animation:none}
+.swimmer.go .car{animation:rumble .12s linear infinite alternate}
+@keyframes rumble{from{transform:translateY(-1px)}to{transform:translateY(1px)}}
+.celebrate .wheel{animation:spin .9s linear infinite}
+.celebrate .ball{animation:spin 1.6s linear infinite}
+.shell .car svg{width:100%;height:auto;display:block}
+.shell .spr.car{width:100%}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* silly bits */
+.swimmer.hop{animation:hop .45s ease-out}
+@keyframes hop{40%{top:32%}}
+.swimmer.oops .spr{animation:tumble 1.2s ease-out}
+@keyframes tumble{30%{transform:var(--tf,scale(1)) rotate(-200deg) translateY(-6px)}100%{transform:var(--tf,scale(1)) rotate(-360deg)}}
+body[data-world=race] .swimmer.oops .car{animation:skid .22s ease-in-out 5 alternate}
+@keyframes skid{from{transform:rotate(-5deg)}to{transform:rotate(3deg) translateX(-2px)}}
+.swimmer.boost::before{content:"";position:absolute;right:100%;top:25%;width:42px;height:50%;margin-right:2px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.75) 0 2px,transparent 2px 7px);
+  -webkit-mask:linear-gradient(90deg,transparent,#000);mask:linear-gradient(90deg,transparent,#000);animation:lines .2s linear infinite}
+@keyframes lines{from{transform:translateX(6px)}to{transform:translateX(-6px)}}
+.say{position:absolute;z-index:3;top:6px;background:#fff;color:#1d2230;font-family:var(--display);font-weight:700;font-size:.9rem;line-height:1.2;
+  padding:3px 10px;border-radius:12px;white-space:nowrap;pointer-events:none;animation:say 1.5s ease-out forwards;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+@keyframes say{0%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:scale(1.12)}22%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 .swimmer.back{transition:left 1.2s ease-out}
 @keyframes bob{0%,100%{transform:var(--tf,scale(1)) translateY(-3px)}50%{transform:var(--tf,scale(1)) translateY(4px)}}
 @keyframes swim{from{transform:var(--tf,scale(1)) rotate(-9deg) translateY(-3px)}to{transform:var(--tf,scale(1)) rotate(9deg) translateY(3px)}}
