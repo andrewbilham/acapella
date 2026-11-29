@@ -1,0 +1,4 @@
+# test recordings stay out of the public repo
+*.wav
+*.m4a
+*.raw
