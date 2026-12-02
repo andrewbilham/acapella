@@ -38,6 +38,10 @@
     <div class="taught"><p id="taughtInfo"></p>
       <button class="btn ghost" id="teachBtn">Teach mode</button>
       <button class="btn ghost" id="forgetBtn">Forget</button></div>
+    <div class="row"><label for="sVol">Sound volume</label><output id="oVol"></output>
+      <input type="range" id="sVol" min="1" max="10" step="1">
+      <div class="hint" style="display:flex;gap:10px;align-items:center;justify-content:space-between">Phones play sounds more quietly while the microphone is on, so turn the phone's own volume up too.
+        <button class="btn ghost" id="testSound" type="button">Test</button></div></div>
     <div class="row"><label for="sLen">Breath length</label><output id="oLen"></output>
       <input type="range" id="sLen" min="0.5" max="4" step="0.1">
       <div class="hint">How long each blow must rattle before the bubble counts. Ask the physio team what they want.</div></div>

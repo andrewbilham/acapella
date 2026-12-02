@@ -30,7 +30,7 @@ const store = {
   get(k, d){ try { const v = localStorage.getItem('bubblereef.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v){ try { localStorage.setItem('bubblereef.'+k, JSON.stringify(v)); } catch {} }
 };
-const cfg = Object.assign({ len: 0.8, sens: 5, breaths: 7, sets: 10, huff: true, sound: true, world: 'ocean' }, store.get('cfg', {}));
+const cfg = Object.assign({ len: 0.8, sens: 5, breaths: 7, sets: 10, huff: true, sound: true, world: 'ocean', vol: 8 }, store.get('cfg', {}));
 const S = { phase:'intro', set:0, breath:0, huffStep:0, startedAt:0, phaseAt:0, holding:false, held:0, order: [] };
 function setWorld(id) {
   if (!WORLDS[id]) id = 'ocean';
@@ -57,41 +57,57 @@ let lastFrame = null; const scopeHist = [];
 })();
 
 /* ---------- sounds ---------- */
-function blip(freqs, dur = .12, type = 'sine', vol = .18) {
+// Every sound goes through one master volume and a compressor, so it can play loud on a phone
+// speaker without crackling. Phones also turn web audio down while the microphone is on.
+function out() {
+  if (!ac.__out) {
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -24; comp.knee.value = 6; comp.ratio.value = 10; comp.attack.value = 0.002; comp.release.value = 0.12;
+    const master = ac.createGain(), makeup = ac.createGain();
+    makeup.gain.value = 2.0;
+    master.connect(comp).connect(makeup).connect(ac.destination);
+    ac.__out = master;
+  }
+  ac.__out.gain.value = (cfg.vol ?? 8) / 10 * 1.6;
+  return ac.__out;
+}
+// One note sliding from f1 to f2 Hz. Soft waveforms get an extra layer an octave up,
+// because small phone speakers play higher pitches much louder.
+function voice(f1, f2, t0, dur, type, vol) {
+  const layers = (type === 'sine' || type === 'triangle') ? [[1, 1], [2, 0.45]] : [[1, 1]];
+  for (const [mult, v] of layers) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1 * mult, t0); o.frequency.exponentialRampToValueAtTime(f2 * mult, t0 + dur);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * v, t0 + .008); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g).connect(out()); o.start(t0); o.stop(t0 + dur + .02);
+  }
+}
+function blip(freqs, dur = .12, type = 'triangle', vol = .5) {
   if (!cfg.sound || !ac) return;
   const t0 = ac.currentTime;
-  freqs.forEach((f, i) => {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t0 + i * dur * .8);
-    o.frequency.exponentialRampToValueAtTime(f * 1.5, t0 + i * dur * .8 + dur);
-    g.gain.setValueAtTime(0, t0 + i * dur * .8); g.gain.linearRampToValueAtTime(vol, t0 + i * dur * .8 + .01);
-    g.gain.exponentialRampToValueAtTime(.0001, t0 + i * dur * .8 + dur);
-    o.connect(g).connect(ac.destination); o.start(t0 + i * dur * .8); o.stop(t0 + i * dur * .8 + dur + .02);
-  });
+  freqs.forEach((f, i) => voice(f, f * 1.5, t0 + i * dur * .8, dur, type, vol));
 }
 // a sliding tone from f1 to f2 Hz
-function tone(f1, f2, dur, type = 'sine', vol = .15, delay = 0) {
+function tone(f1, f2, dur, type = 'triangle', vol = .5, delay = 0) {
   if (!cfg.sound || !ac) return;
-  const t0 = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f1, t0); o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
-  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
-  o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+  voice(f1, f2, ac.currentTime + delay, dur, type, vol);
 }
 // Silly sounds for each world: step = a good breath, oops = a breath that was too short.
 const SILLY = {
-  ocean: { step: () => blip([520, 780], .1), oops: () => tone(700, 140, .7, 'sine', .16) },
-  race: { step: () => { tone(440, 440, .12, 'square', .07); tone(554, 554, .12, 'square', .07); tone(440, 440, .12, 'square', .07, .18); tone(554, 554, .12, 'square', .07, .18); },
-    oops: () => [0, .3, .6].forEach(d => tone(1000, 1000, .14, 'square', .06, d)) },
-  bowling: { step: () => tone(200, 110, .16, 'triangle', .22), oops: () => tone(240, 70, .9, 'sawtooth', .07) },
-  xmas: { step: () => [1568, 1976, 2349, 1976, 2637].forEach((f, i) => tone(f, f * 0.98, .22, 'triangle', .06, i * .07)),
-    oops: () => tone(1100, 220, .85, 'sine', .12) },
-  space: { step: () => tone(1400, 260, .18, 'square', .06), oops: () => { tone(320, 260, .32, 'sawtooth', .07); tone(280, 160, .55, 'sawtooth', .07, .34); } }
+  ocean: { step: () => blip([660, 990], .12), oops: () => tone(900, 180, .75, 'triangle', .55) },
+  race: { step: () => { [0, .2].forEach(d => { tone(440, 440, .13, 'square', .22, d); tone(554, 554, .13, 'square', .22, d); }); },
+    oops: () => [0, .3, .6].forEach(d => tone(1000, 1000, .15, 'square', .26, d)) },
+  bowling: { step: () => { tone(620, 300, .14, 'triangle', .6); tone(1800, 900, .05, 'square', .12); },
+    oops: () => tone(520, 150, .9, 'sawtooth', .28) },
+  xmas: { step: () => [1568, 1976, 2349, 1976, 2637].forEach((f, i) => tone(f, f * 0.98, .24, 'triangle', .3, i * .07)),
+    oops: () => tone(1400, 300, .85, 'triangle', .5) },
+  space: { step: () => tone(1600, 380, .2, 'square', .22), oops: () => { tone(560, 460, .32, 'sawtooth', .26); tone(500, 280, .55, 'sawtooth', .26, .34); } }
 };
 const sfx = {
-  pop: () => blip([520, 780], .1),
-  set: () => blip([523, 659, 784, 1046], .16, 'triangle', .15),
-  huff: () => blip([300], .15, 'triangle', .14),
-  win: () => blip([523, 659, 784, 659, 784, 1046, 1318], .18, 'triangle', .14)
+  pop: () => blip([660, 990], .12),
+  set: () => blip([523, 659, 784, 1046], .16, 'triangle', .45),
+  huff: () => blip([600], .15, 'triangle', .5),
+  win: () => blip([523, 659, 784, 659, 784, 1046, 1318], .18, 'triangle', .42)
 };
 function renderSoundBtn(){
   $('soundBtn').innerHTML = cfg.sound
@@ -494,16 +510,23 @@ $('teachBtn').onclick = startTeach;
 $('forgetBtn').onclick = () => { profile = null; store.set('profile', null); det?.setProfile(null); renderTaught(); toast('Teaching forgotten'); if (S.phase === 'intro') show('intro'); };
 
 /* ---------- settings ---------- */
-const fields = [['sLen','len','oLen',v => v.toFixed(1)+'s'],['sSens','sens','oSens',v => v],['sBreaths','breaths','oBreaths',v => v],['sSets','sets','oSets',v => v]];
+const fields = [['sVol','vol','oVol',v => v],['sLen','len','oLen',v => v.toFixed(1)+'s'],['sSens','sens','oSens',v => v],['sBreaths','breaths','oBreaths',v => v],['sSets','sets','oSets',v => v]];
 fields.forEach(([id, key, out, fmt]) => {
   const el = $(id); el.value = cfg[key]; $(out).textContent = fmt(+cfg[key]);
   el.oninput = () => {
     cfg[key] = +el.value; $(out).textContent = fmt(cfg[key]); store.set('cfg', cfg);
     if (key === 'sens' && det) det.setSensitivity(cfg.sens);
+    if (key === 'vol' && ac) out();
     if (key === 'sets' && S.order.length && S.order.length < cfg.sets) S.order = S.order.concat(pickOrder()).slice(0, cfg.sets);
     if (key === 'breaths' || key === 'sets') { if (S.phase === 'intro') show('intro'); else { renderSlots(); renderReef(); renderPill(); } }
   };
 });
+$('testSound').onclick = async () => {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  try { await ac.resume(); } catch {}
+  if (!cfg.sound) { cfg.sound = true; store.set('cfg', cfg); renderSoundBtn(); }
+  (SILLY[cfg.world] || SILLY.ocean).step();
+};
 $('sHuff').checked = cfg.huff; $('sHuff').onchange = () => { cfg.huff = $('sHuff').checked; store.set('cfg', cfg); };
 $('settingsBtn').onclick = () => { $('sheet').hidden = false; drawLive(); };
 $('closeSettings').onclick = () => { $('sheet').hidden = true; };
