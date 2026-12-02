@@ -103,6 +103,17 @@
       [12, 22, 32, 42, 52, 62, 72].map(x => `<path d="M${x} 3 V8" stroke="#d9d9de" stroke-width="2"/>`).join('') + `<rect x="84" y="18" width="10" height="6" rx="2" fill="#2f6bff"/>`
   };
 
+  // Santa-style sleigh, facing right, for the Christmas world (the rider is an emoji placed on top by the game).
+  window.sleighSVG = function (color = '#d62839') {
+    return `<svg viewBox="0 0 120 70" aria-hidden="true">` +
+      `<path d="M6 62 H96 Q112 62 112 50 Q112 42 104 42" fill="none" stroke="#ffd166" stroke-width="4" stroke-linecap="round"/>` +
+      `<path d="M24 62 V54 M78 62 V54" stroke="#ffd166" stroke-width="3"/>` +
+      body('M8 54 Q4 30 14 22 Q20 18 24 26 L30 38 L84 38 Q96 38 98 30 L104 30 Q104 54 84 54 Z', color) +
+      `<path d="M14 24 Q18 36 30 40 L84 40" fill="none" stroke="#ffd166" stroke-width="2.5"/>` +
+      `<path d="M30 46 h50" stroke="#ffd166" stroke-width="2" stroke-dasharray="4 4"/>` +
+      `<rect x="10" y="12" width="14" height="12" rx="2" fill="#3fbf6a" stroke="${LINE}"/><path d="M17 12 V24 M10 18 H24" stroke="#ffd166" stroke-width="2"/></svg>`;
+  };
+
   window.vehicleSVG = function ({ type, color, extra, box, roof }) {
     const sh = SHAPES[type] || SHAPES.car;
     return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">` +

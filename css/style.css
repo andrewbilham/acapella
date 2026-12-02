@@ -10,6 +10,7 @@
 /* Worlds: each theme recolours the page and restyles the track */
 body[data-world=race]{--bg1:#4b5170;--deep:#262b3b;--abyss:#101219;--sea:#3d6dd8;--kelp:#6ee7a0;--mist:#b7bdd3;--glass:rgba(225,230,255,.09)}
 body[data-world=bowling]{--bg1:#7a3fb0;--deep:#2d1a4d;--abyss:#120a24;--sea:#b14fd8;--kelp:#ff7ac8;--mist:#d2bfe8;--glass:rgba(240,225,255,.09)}
+body[data-world=xmas]{--bg1:#215a8c;--deep:#10294a;--abyss:#06101e;--sea:#c8102e;--kelp:#45c46e;--mist:#cfdcec;--glass:rgba(230,240,255,.09)}
 body[data-world=space]{--bg1:#2c2b7a;--deep:#15153d;--abyss:#04041a;--sea:#5a4fd8;--kelp:#8fd0ff;--mist:#b9bde8;--glass:rgba(225,225,255,.08)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -27,6 +28,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.35),transparent 55%);animation:rise linear infinite}
 @keyframes rise{to{transform:translate(var(--dx),-110vh)}}
 body[data-world=race] #ambient,body[data-world=bowling] #ambient{display:none}
+body[data-world=xmas] .amb{border:0;background:#fff;opacity:.85;top:-20px;bottom:auto;width:6px!important;height:6px!important;animation-name:fall;animation-duration:12s!important}
+@keyframes fall{to{transform:translate(var(--dx),115vh)}}
 body[data-world=space] .amb{border:0;background:#fff;width:2px!important;height:2px!important;opacity:.7;animation-duration:30s!important}
 .app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px}
@@ -131,8 +134,8 @@ body[data-world=space] .goal::after{content:"";position:absolute;left:-30%;right
 body[data-world=space] .goal.big{width:clamp(64px,18vw,86px);height:auto;aspect-ratio:1}
 body[data-world=space] .trail{border:0;background:#ffd166;box-shadow:0 0 6px #ff9a3c}
 /* theme picker */
-.worlds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(420px,100%);margin:0 auto}
-.world-btn{background:var(--glass);border:1.5px solid rgba(234,252,255,.18);border-radius:16px;padding:10px 4px;display:grid;gap:4px;justify-items:center;font-weight:800;font-size:.82rem}
+.worlds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(460px,100%);margin:0 auto}
+.world-btn{background:var(--glass);border:1.5px solid rgba(234,252,255,.18);border-radius:16px;padding:10px 2px;display:grid;gap:4px;justify-items:center;font-weight:800;font-size:.74rem;min-width:0;overflow-wrap:anywhere}
 .world-btn .ico{font-size:1.7rem;line-height:1}
 .world-btn[aria-pressed=true]{border-color:var(--sun);background:rgba(255,209,102,.16)}
 .bubble-wrap svg{width:100%;height:100%;overflow:visible}
@@ -206,3 +209,24 @@ body[data-world=space] .shell .closed{border-radius:0;background:rgba(255,209,10
 .taught b{color:var(--foam)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-height:620px){.reef{padding:6px}.bubble-wrap{width:min(40vw,24vh,180px)}.prompt{font-size:1.4rem}}
+
+/* Christmas: a sleigh over snowy rooftops at night */
+.spr.sleigh{position:relative;display:inline-block;width:1.9em}
+.spr.sleigh svg{display:block;width:100%;height:auto;overflow:visible}
+.spr.sleigh .rider{position:absolute;left:18%;bottom:30%;font-size:.62em;line-height:1;display:inline-block;transform:var(--tf,scale(1))}
+.shell .spr.sleigh{width:auto}.shell .spr.sleigh svg{display:none}.shell .spr.sleigh .rider{position:static;font-size:1em}
+body[data-world=xmas] .lane{border-color:rgba(230,240,255,.18);
+  background:radial-gradient(1.5px 1.5px at 20px 18px,#fff,transparent),radial-gradient(1px 1px at 90px 34px,#fff,transparent),radial-gradient(1.5px 1.5px at 150px 12px,#fff,transparent),
+  linear-gradient(180deg,#0d2244,#1a3d6b);background-size:180px 100px,180px 100px,180px 100px,auto}
+body[data-world=xmas] .lane .deco{height:26px;background:
+  radial-gradient(circle at 13px 14px,#ffd98a 0 3px,transparent 3.5px) 0 0/60px 26px repeat-x,
+  radial-gradient(circle at 33px 14px,#ffd98a 0 3px,transparent 3.5px) 0 0/60px 26px repeat-x,
+  repeating-linear-gradient(90deg,#f4f8ff 0 46px,transparent 46px 60px) 0 0/100% 5px no-repeat,
+  repeating-linear-gradient(90deg,#1f3d68 0 46px,transparent 46px 60px)}
+body[data-world=xmas] .lane .wp{border:0;border-radius:3px;width:16px;height:16px;
+  background:linear-gradient(90deg,transparent 6px,#ffd166 6px 10px,transparent 10px),linear-gradient(0deg,transparent 6px,#ffd166 6px 10px,transparent 10px),#d62839}
+body[data-world=xmas] .goal{background:none;box-shadow:none;font-size:2.3rem;width:auto;height:auto}
+body[data-world=xmas] .goal.big{font-size:clamp(3.6rem,16vw,5rem)}
+body[data-world=xmas] .trail{border:0;background:#fff;box-shadow:0 0 6px #fff}
+body[data-world=xmas] .shell .closed{border-radius:4px;width:56%;
+  background:linear-gradient(90deg,transparent 40%,#ffd166 40% 60%,transparent 60%),linear-gradient(0deg,transparent 40%,#ffd166 40% 60%,transparent 60%),#b3243a}

@@ -5,6 +5,7 @@ function sprite(item) {
   if (!item) return '';
   if (item.ball) return `<span class="spr ball roller" role="img" aria-label="${item.n}" style="--c1:${item.ball[0]};--c2:${item.ball[1]}"></span>`;
   if (item.car) return `<span class="spr car roller" role="img" aria-label="${item.n}">${vehicleSVG(item.car)}</span>`;
+  if (item.sleigh) return `<span class="spr sleigh" role="img" aria-label="${item.n}"><span class="rider" style="--tf:${item.tf || 'scale(1)'}">${item.e}</span>${sleighSVG()}</span>`;
   return `<span class="spr" role="img" aria-label="${item.n}" style="--tf:${item.tf || world().tf}">${item.e}</span>`;
 }
 const goalHTML = (big, id) => `<div class="goal${big ? ' big' : ''}"${id ? ` id="${id}"` : ''} aria-hidden="true">${world().goal || ''}</div>`;
@@ -82,6 +83,8 @@ const SILLY = {
   race: { step: () => { tone(440, 440, .12, 'square', .07); tone(554, 554, .12, 'square', .07); tone(440, 440, .12, 'square', .07, .18); tone(554, 554, .12, 'square', .07, .18); },
     oops: () => [0, .3, .6].forEach(d => tone(1000, 1000, .14, 'square', .06, d)) },
   bowling: { step: () => tone(200, 110, .16, 'triangle', .22), oops: () => tone(240, 70, .9, 'sawtooth', .07) },
+  xmas: { step: () => [1568, 1976, 2349, 1976, 2637].forEach((f, i) => tone(f, f * 0.98, .22, 'triangle', .06, i * .07)),
+    oops: () => tone(1100, 220, .85, 'sine', .12) },
   space: { step: () => tone(1400, 260, .18, 'square', .06), oops: () => { tone(320, 260, .32, 'sawtooth', .07); tone(280, 160, .55, 'sawtooth', .07, .34); } }
 };
 const sfx = {
@@ -268,7 +271,7 @@ function show(phase) {
     st.innerHTML = `
       <p class="prompt">${world().done}</p>
       <p class="sub">${cfg.sets} sets, ${cfg.sets * cfg.breaths} breaths, ${cfg.sets} huffs and coughs${mins ? ` in ${mins} minute${mins === 1 ? '' : 's'}` : ''}. Amazing work.</p>
-      <div class="creature" aria-hidden="true">🏆</div>
+      <div class="creature" aria-hidden="true">${world().trophy || '🏆'}</div>
       <div class="actions"><button class="btn" id="again">Back to start</button></div>`;
     $('again').onclick = () => { S.set = 0; S.breath = 0; show('intro'); };
   }
@@ -304,7 +307,7 @@ function countBreath() {
   if (S.phase !== 'breathe') return;
   S.breath++; S.holding = false; S.held = 0;
   (SILLY[cfg.world] || SILLY.ocean).step();
-  const praise = ['Great rattle!', 'Lovely!', 'Brilliant!', 'Super breath!', 'Nice one!', 'Bubbly!'];
+  const praise = ['Great rattle!', 'Lovely!', 'Brilliant!', 'Super breath!', 'Nice one!', 'Woohoo!'];
   if (S.breath >= cfg.breaths) { show('huff'); return; }
   const cnt = $('cnt'); if (cnt) cnt.textContent = S.breath;
   document.querySelectorAll('#lane .wp')[S.breath - 1]?.classList.add('gone');
